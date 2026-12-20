@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Nunito, Rye } from "next/font/google";
+import { Bricolage_Grotesque, Nunito } from "next/font/google";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -13,13 +13,6 @@ const display = Bricolage_Grotesque({
   weight: ["600", "700", "800"],
 });
 
-// Fallback display font for "TAN TANGKIWOOD" — kicks in until a real
-// TAN TANGKIWOOD font file is dropped into /public/fonts/.
-const rye = Rye({
-  variable: "--font-rye",
-  weight: "400",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Too Easy Solutions | Carpentry, Removals, Cleaning and Home Maintenance in Margaret River",
@@ -62,7 +55,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${nunito.variable} ${display.variable} ${rye.variable} antialiased min-h-dvh`}>
+      <body className={`${nunito.variable} ${display.variable} antialiased min-h-dvh`}>
         {children}
       </body>
     </html>

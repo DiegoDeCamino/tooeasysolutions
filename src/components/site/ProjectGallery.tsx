@@ -5,7 +5,10 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import type { CarpentryProject } from "@/data/carpentry";
 import { cn } from "@/lib/cn";
-import { ProjectLightbox } from "./ProjectLightbox";
+import dynamic from "next/dynamic";
+
+// The lightbox (and the animation library it uses) loads after the page, off the critical path.
+const ProjectLightbox = dynamic(() => import("./ProjectLightbox").then((m) => m.ProjectLightbox), { ssr: false });
 
 /** Bento cell placement for the homepage selection, in order. */
 const BENTO_CELLS = [

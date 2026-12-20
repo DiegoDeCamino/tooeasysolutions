@@ -55,10 +55,10 @@ export default function Home() {
 function Hero() {
   return (
     <section className="grid items-center gap-10 pt-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
-      <Reveal className="grid gap-6">
+      <div className="grid gap-6">
         <span className="text-sm font-bold text-accent-strong">Carpentry and removals in Margaret River</span>
         <h1 className="font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-tight text-ink sm:text-6xl lg:text-[3.6rem] xl:text-[4rem]">
-          Built and moved by locals.
+          Building and moving for the community.
         </h1>
         <p className="max-w-[46ch] text-lg leading-relaxed text-ink-2">
           Decks, pergolas, sheds and custom timber. House moves, furniture and single items. Plus cleaning and home
@@ -72,9 +72,9 @@ function Hero() {
             See our work
           </Link>
         </div>
-      </Reveal>
+      </div>
 
-      <Reveal delay={0.1} className="relative">
+      <div className="relative">
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-lift">
           <Image
             src="/images/carpentry/spa-pergola.jpg"
@@ -96,7 +96,7 @@ function Hero() {
             />
           </div>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }

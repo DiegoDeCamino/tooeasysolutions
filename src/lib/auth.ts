@@ -16,13 +16,13 @@ export function isStaffRole(role: Profile["role"]) {
 /** The signed-in user and their profile, cached per request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+  // Verified locally against the cached signing keys: no Auth server round trip per page.
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims.sub;
+  if (!userId) return null;
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).single();
   if (!profile) return null;
-  return { userId: user.id, email: user.email ?? profile.email, profile };
+  return { userId, email: data.claims.email ?? profile.email, profile };
 });
 
 export async function requireStaff(): Promise<Viewer> {

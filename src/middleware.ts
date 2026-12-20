@@ -10,6 +10,8 @@ export async function middleware(request: NextRequest) {
     }
     return NextResponse.next();
   }
+  // The public site never reads the session, so only platform routes pay for Supabase.
+  if (!isOpsPath(request.nextUrl.pathname)) return NextResponse.next();
   return updateSession(request);
 }
 
