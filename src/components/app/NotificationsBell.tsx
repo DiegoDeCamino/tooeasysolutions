@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
-import { createBrowserClient } from "@/lib/supabase/client";
+import { getBrowserClient } from "@/lib/supabase/lazy";
 import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n/client";
 
@@ -27,22 +27,28 @@ export function NotificationsBell({
 
   useEffect(() => {
     if (variant !== "icon") return; // one subscription per page is enough
-    const supabase = createBrowserClient();
-    const channel = supabase
-      .channel(`notifications:${profileId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `profile_id=eq.${profileId}` },
-        (payload) => {
-          setUnread((n) => n + 1);
-          const title = (payload.new as { title?: string }).title;
-          if (title) toast(title);
-          router.refresh();
-        },
-      )
-      .subscribe();
+    let cancelled = false;
+    let unsubscribe = () => {};
+    void getBrowserClient().then((supabase) => {
+      if (cancelled) return;
+      const channel = supabase
+        .channel(`notifications:${profileId}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `profile_id=eq.${profileId}` },
+          (payload) => {
+            setUnread((n) => n + 1);
+            const title = (payload.new as { title?: string }).title;
+            if (title) toast(title);
+            router.refresh();
+          },
+        )
+        .subscribe();
+      unsubscribe = () => void supabase.removeChannel(channel);
+    });
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      unsubscribe();
     };
   }, [profileId, variant, toast, router]);
 

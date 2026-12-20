@@ -21,6 +21,34 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const { data: project } = await supabase.from("projects").select("*").eq("id", id).maybeSingle();
   if (!project) notFound();
 
+  // Admin-only money and staff (with receipt links) load alongside everything else.
+  const adminData = (async (): Promise<{ money: ProjectData["money"]; staff: ProjectData["staff"] }> => {
+    if (!isAdmin) return { money: null, staff: [] };
+    const admin = createAdminClient();
+    const [{ data: fin }, { data: expenses }, { data: settings }, { data: people }] = await Promise.all([
+      admin.from("project_financials").select("budget").eq("project_id", id).maybeSingle(),
+      admin.from("expenses").select("id, amount, category, description, spent_on, receipt_path, profiles(full_name)").eq("project_id", id).order("spent_on", { ascending: false }),
+      admin.from("settings").select("worker_hourly_rate").eq("id", 1).single(),
+      admin.from("profiles").select("id, full_name, skills").eq("active", true).in("role", ["admin", "supervisor", "worker"]).order("full_name"),
+    ]);
+    const receipts = await signedUrls((expenses ?? []).map((e) => e.receipt_path));
+    const money: ProjectData["money"] = {
+      budget: Number(fin?.budget ?? 0),
+      workerRate: Number(settings?.worker_hourly_rate ?? 0),
+      expenses: (expenses ?? []).map((e) => ({
+        id: e.id,
+        amount: Number(e.amount),
+        category: e.category,
+        description: e.description,
+        spent_on: e.spent_on,
+        by: (e.profiles as { full_name: string } | null)?.full_name ?? "",
+        receiptUrl: e.receipt_path ? (receipts[e.receipt_path] ?? null) : null,
+      })),
+    };
+    const staff: ProjectData["staff"] = (people ?? []).map((p) => ({ id: p.id, name: p.full_name, skills: p.skills }));
+    return { money, staff };
+  })();
+
   const [{ data: stages }, { data: updates }, { data: members }, { data: time }, { data: materials }, myClock, { data: tasks }, { data: cards }] = await Promise.all([
     supabase.from("project_stages").select("id, name, position, status").eq("project_id", id).order("position"),
     supabase
@@ -57,34 +85,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const myRole = members?.find((m) => m.profile_id === profile.id)?.role ?? null;
   const isSupervisor = myRole === "supervisor";
 
-  let money: ProjectData["money"] = null;
-  let staff: ProjectData["staff"] = [];
-  if (isAdmin) {
-    const admin = createAdminClient();
-    const [{ data: fin }, { data: expenses }, { data: settings }, { data: people }] = await Promise.all([
-      admin.from("project_financials").select("budget").eq("project_id", id).maybeSingle(),
-      admin.from("expenses").select("id, amount, category, description, spent_on, receipt_path, profiles(full_name)").eq("project_id", id).order("spent_on", { ascending: false }),
-      admin.from("settings").select("worker_hourly_rate").eq("id", 1).single(),
-      admin.from("profiles").select("id, full_name, skills").eq("active", true).in("role", ["admin", "supervisor", "worker"]).order("full_name"),
-    ]);
-    const receipts = await signedUrls((expenses ?? []).map((e) => e.receipt_path));
-    money = {
-      budget: Number(fin?.budget ?? 0),
-      workerRate: Number(settings?.worker_hourly_rate ?? 0),
-      expenses: (expenses ?? []).map((e) => ({
-        id: e.id,
-        amount: Number(e.amount),
-        category: e.category,
-        description: e.description,
-        spent_on: e.spent_on,
-        by: (e.profiles as { full_name: string } | null)?.full_name ?? "",
-        receiptUrl: e.receipt_path ? (receipts[e.receipt_path] ?? null) : null,
-      })),
-    };
-    staff = (people ?? []).map((p) => ({ id: p.id, name: p.full_name, skills: p.skills }));
-  }
-
-  const photoUrls = await signedUrls([...(updates ?? []).flatMap((u) => u.photo_paths), ...(cards ?? []).map((c) => c.photo_path)]);
+  const [photoUrls, { money, staff }] = await Promise.all([
+    signedUrls([...(updates ?? []).flatMap((u) => u.photo_paths), ...(cards ?? []).map((c) => c.photo_path)]),
+    adminData,
+  ]);
   const hoursBy = new Map<string, number>();
   for (const e of time ?? []) hoursBy.set(e.profile_id, (hoursBy.get(e.profile_id) ?? 0) + Number(e.hours));
 

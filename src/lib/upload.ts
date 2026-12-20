@@ -1,6 +1,6 @@
 "use client";
 
-import { createBrowserClient } from "@/lib/supabase/client";
+import { getBrowserClient } from "@/lib/supabase/lazy";
 import { compressImage } from "@/lib/image";
 import type { PickedPhoto } from "@/components/ui/Photos";
 
@@ -15,7 +15,7 @@ export async function uploadPhotos(
   photos: PickedPhoto[],
   onProgress?: (done: number, total: number) => void,
 ): Promise<string[]> {
-  const storage = createBrowserClient().storage.from("media");
+  const storage = (await getBrowserClient()).storage.from("media");
   let done = 0;
   const results = await Promise.all(
     photos.slice(0, targets.length).map(async (photo, i) => {
